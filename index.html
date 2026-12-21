@@ -131,8 +131,9 @@ button,.big,.grade{touch-action:manipulation;-webkit-user-select:none;user-selec
 #updbar button{font:inherit;font-size:18px;font-weight:900;color:#fff;background:#e8002a;border:0;border-radius:99px;padding:.45em 1.1em;cursor:pointer}
 @media print{
   /* iPad の Safari などで、印刷の用紙がたて向きになってしまうとき（先生メニューで入にする）：よこ向きの紙面を90°回して、たて向きの紙に収める */
-  body.rotp .page{width:192mm;height:281mm;position:relative;overflow:hidden}
-  body.rotp .sheet{position:absolute;left:192mm;top:0;transform-origin:0 0;transform:rotate(90deg)}
+  /* iPad は、紙の余白が大きいことがあるので、紙面を少し小さく（92%）して入れる */
+  body.rotp .page{width:177mm;height:259mm;position:relative;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+  body.rotp .sheet{position:absolute;left:177mm;top:0;transform-origin:0 0;transform:rotate(90deg) scale(.92)}
 }
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{
