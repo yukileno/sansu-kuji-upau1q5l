@@ -130,10 +130,10 @@ button,.big,.grade{touch-action:manipulation;-webkit-user-select:none;user-selec
 #updbar[hidden]{display:none}
 #updbar button{font:inherit;font-size:18px;font-weight:900;color:#fff;background:#e8002a;border:0;border-radius:99px;padding:.45em 1.1em;cursor:pointer}
 @media print{
-  /* iPad の Safari などで、印刷の用紙がたて向きになってしまうとき（先生メニューで入にする）：よこ向きの紙面を90°回して、たて向きの紙に収める */
+  /* iPad の Safari などで、印刷の用紙がたて向きになってしまうとき（先生メニューで入にする。大きさも選べる）：よこ向きの紙面を90°回して、たて向きの紙に収める */
   /* iPad は、紙の余白が大きいことがあるので、紙面を少し小さく（92%）して入れる */
-  body.rotp .page{width:177mm;height:259mm;position:relative;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
-  body.rotp .sheet{position:absolute;left:177mm;top:0;transform-origin:0 0;transform:rotate(90deg) scale(.92)}
+  body.rotp .page{width:calc(192mm*var(--rs,.84));height:calc(281mm*var(--rs,.84));position:relative;overflow:hidden;break-inside:avoid;page-break-inside:avoid}
+  body.rotp .sheet{position:absolute;left:calc(192mm*var(--rs,.84));top:0;transform-origin:0 0;transform:rotate(90deg) scale(var(--rs,.84))}
 }
 html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
 @media print{
@@ -178,6 +178,7 @@ html{-webkit-print-color-adjust:exact;print-color-adjust:exact}
   <label class="check"><input type="checkbox" id="muted"> 音を鳴らさない</label>
   <label class="check"><input type="checkbox" id="auto"> 番号が決まったら、自動で印刷画面を出す</label>
   <label class="check"><input type="checkbox" id="rotp"> 印刷がたて向きの紙になるとき（iPad）：紙面を回して たて向きの紙に入れる</label>
+  <label class="check">　その大きさ：<select id="rscale"><option value="92">92%（大きい）</option><option value="88">88%</option><option value="84">84%（ふつう）</option><option value="80">80%</option><option value="76">76%</option><option value="70">70%（小さい）</option></select>　紙の外にはみ出すときは小さくします</label>
   <label for="newPin">暗証番号を変える（4〜8けたの数字。変えないときは空のまま）</label>
   <input id="newPin" type="text" inputmode="numeric" autocomplete="off" maxlength="8">
   <div class="err" id="menuErr"></div>
@@ -1045,8 +1046,8 @@ const gradeLast=g=>UNITS.length-UNITS.slice().reverse().findIndex(u=>u.g===g);
 /* 学年ごとの出題の範囲（最初は、その学年の全部） */
 const whole=g=>({from:gradeFirst(g),to:gradeLast(g)});
 const IS_IPAD=/iPad|iPhone|iPod/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
-let cfg=Object.assign({muted:false,auto:true,pin:'1234',last:0,level:1,grade:5,rotate:IS_IPAD},load());
-function applyRot(){document.body.classList.toggle('rotp',!!cfg.rotate);let st=document.getElementById('pagesz');if(!st){st=document.createElement('style');st.id='pagesz';document.head.appendChild(st);}st.textContent='@page{size:A4 '+(cfg.rotate?'portrait':'landscape')+';margin:7mm}';}
+let cfg=Object.assign({muted:false,auto:true,pin:'1234',last:0,level:1,grade:5,rotate:IS_IPAD,rscale:84},load());
+function applyRot(){document.body.classList.toggle('rotp',!!cfg.rotate);document.body.style.setProperty('--rs',String((Number(cfg.rscale)||84)/100));let st=document.getElementById('pagesz');if(!st){st=document.createElement('style');st.id='pagesz';document.head.appendChild(st);}st.textContent='@page{size:A4 '+(cfg.rotate?'portrait':'landscape')+';margin:7mm}';}
 if(![1,2,3,4,5,6].includes(cfg.grade)) cfg.grade=5;
 cfg.ranges=cfg.ranges||{};
 for(let g=1;g<=6;g++){const v=cfg.ranges[g];if(!v||!UNITS[v.from-1]||!UNITS[v.to-1]||UNITS[v.from-1].g!==g||UNITS[v.to-1].g!==g)cfg.ranges[g]=whole(g);}
@@ -1322,14 +1323,14 @@ function submitPin(){
   if($('pin').value!==cfg.pin){$('pinErr').textContent='暗証番号がちがいます。';$('pin').value='';return;}
   $('pinDlg').close();
   fillRanges(cfg.ranges); $('againGrade').value=cfg.grade;
-  $('againLevel').value=cfg.level; $('muted').checked=cfg.muted; $('auto').checked=cfg.auto; $('rotp').checked=!!cfg.rotate;
+  $('againLevel').value=cfg.level; $('muted').checked=cfg.muted; $('auto').checked=cfg.auto; $('rotp').checked=!!cfg.rotate; $('rscale').value=String(cfg.rscale||84);
   $('newPin').value=''; $('again').value=cfg.last||''; $('againCount').value=cfg.lastCount||COUNTS[cfg.level][1]; $('menuErr').textContent='';
   $('menuDlg').showModal();
 }
 function save(){
   const p=$('newPin').value.trim();
   if(p&&!/^\d{4,8}$/.test(p)){$('menuErr').textContent='暗証番号は4〜8けたの数字にしてください。';return false;}
-  for(let g=1;g<=6;g++)cfg.ranges[g]={from:Number($('from'+g).value),to:Number($('to'+g).value)}; cfg.muted=$('muted').checked; cfg.auto=$('auto').checked; cfg.rotate=$('rotp').checked; applyRot();
+  for(let g=1;g<=6;g++)cfg.ranges[g]={from:Number($('from'+g).value),to:Number($('to'+g).value)}; cfg.muted=$('muted').checked; cfg.auto=$('auto').checked; cfg.rotate=$('rotp').checked; cfg.rscale=Number($('rscale').value)||84; applyRot();
   if(p) cfg.pin=p;
   store(); showInfo(); setButtons();
   if(state==='win') spin();
